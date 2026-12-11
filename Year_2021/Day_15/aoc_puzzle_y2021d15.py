@@ -9,6 +9,22 @@ The following classes are being used:
 - Path: List object containing tuples of x,y coordinates of the grid items
     in the examined path.
 
+Part 1: The recurring function find_path does the following:
+- Check if this point is already in the current_path. If so, return
+- Increase current risk
+- Check if current risk level is bigger or equal than the minimal value found to
+  this point so far. If so, decrease risk level and return. If not, update this risk level
+  and continue
+- Check if end point has been reached. If so, update min risk level, decrease current
+  risk level and return.
+- Add current point to current_path
+- Call itself for all neighbors.
+- Remove last value of current_path
+- Decrease current risk level
+- Return
+
+In the end the starting point risk needs to be extracted and that has solves
+the puzzle. That takes almost 3 minutes.
 """
 
 # Imports
@@ -18,7 +34,7 @@ from logging import Logger
 from grid import Grid2D
 
 # Constants
-
+MAX_COST = 2000
 
 # Global variables
 
@@ -38,29 +54,97 @@ class Gv():
 
 
 # Classes
+class Risk():
+    """Content of one point in the grid. It consists of the risk level
+    and the cost_to_start (the current least cost from the start point)"""
+    def __init__(self):
+        self.cost_to_start = MAX_COST
+
 
 class CavernRisks(Grid2D):
     """Each item in the grid contains the Risk Level"""
     def __init__(self, lines:list[str]) -> None:
         super().__init__(
             sizes=(len(lines[0]),len(lines)),
-            input_lines = lines,
-            int_value = True,
+            cell_class = Risk,
         )
+
+        self.risk = self.grid
+        self.size_x = self.sizes[0]
+        self.size_y = self.sizes[1]
+
+        for y in range(self.size_y):
+            for x in range(self.size_x):
+                self.risk[x,y].level = int(lines[y][x])
 
         self.current_path = Path()
         self.total_risk = 0
+        self.min_risk = MAX_COST
+
+        # Set end_point
+        self.end_point = (self.size_x - 1, self.size_y - 1)
+        self.current_risk = 0
+        self.end_point_reached = False
 
 
-    def find_least_risk(self, current_point:tuple):
+    def find_least_risk(self):
         """Find the path with the least risk and set the total risk"""
+        # find the path from starting point
+        self.find_path((0,0))
+
+        # Extract starting point risk level
+        return self.min_risk - self.risk[0][0].level
+
+
+
+    def find_path(self, current_point:tuple[int]):
+        '''Recursive function to start off finding the next hop
+        in the path'''
 
         # If current point is already in the path, immediately return
         if current_point in self.current_path:
             return
 
+        x, y = current_point
+        # Increase current risk level
+        self.current_risk += self.risk[x,y].level
 
-class Path(list):
+        # Check if current risk is already too big
+        if self.current_risk >= self.risk[x][y].cost_to_start:
+            self.current_risk -= self.risk[x][y].level
+            return
+
+        # Change cost to this point
+        self.risk[x][y].cost_to_start = self.current_risk
+
+        # Check if current point is endpoint
+        if current_point == self.end_point:
+            self.min_risk = self.current_risk
+            self.current_risk -= self.risk[x][y].level
+            self.end_point_reached = True
+            return
+
+        # Add current point to path
+        self.current_path.append(current_point)
+
+        # Call myself for all neighbors
+        if x > 0:
+            self.find_path((x-1,y))
+        if x < self.size_x - 1:
+            self.find_path((x+1,y))
+        if y > 0:
+            self.find_path((x,y-1))
+        if y < self.size_y - 1:
+            self.find_path((x,y+1))
+
+        # Remove current point from list
+        self.current_path.pop()
+
+        # Decrease risk level
+        self.current_risk -= self.risk[x][y].level
+
+
+class Path(list[tuple[int]]):
     """List containg tuples of coordinates in the path"""
 
 
@@ -75,9 +159,7 @@ def get_solution_part1(lines: list[str], *args, **kwargs) -> int:
 
     cavern_risks = CavernRisks(lines)
 
-    cavern_risks.find_least_risk((0,0))
-
-    return cavern_risks.total_risk
+    return cavern_risks.find_least_risk()
 
     return 'part_1 ' + __name__
 
