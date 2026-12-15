@@ -28,6 +28,12 @@ the puzzle. That takes almost 3 minutes.
 As an optimization I tried to keep track of the cost to the end point and if
 that is known then it doesn't have to follow the same path again and again.
 However, it still takes 3 minutes, so that didn't really have any effect.
+
+Part 2: Reading the input when creating the grid has been changed. A grid
+of 5 times the size is now created and the necessarry calculations are
+performed. Then finding the solution uses the same function.
+This time finding the solution takes over 15 hours. Not very pretty, but at
+least the result is correct.
 """
 
 # Imports
@@ -35,9 +41,13 @@ from __future__ import annotations
 from pprint import pprint
 from logging import Logger
 from grid import Grid2D
+import sys
+
+# Set recurion limit to very very high
+sys.setrecursionlimit(10000)
 
 # Constants
-MAX_COST = 2000
+MAX_COST = 10000
 
 # Global variables
 
@@ -72,19 +82,28 @@ class Risk():
 
 class CavernRisks(Grid2D):
     """Each item in the grid contains the Risk Level"""
-    def __init__(self, lines:list[str]) -> None:
+    def __init__(self, lines:list[str], n_extend = 1) -> None:
+        '''Read in the Grid and extend it n_extend times'''
         super().__init__(
-            sizes=(len(lines[0]),len(lines)),
+            sizes=(n_extend * len(lines[0]), n_extend * len(lines)),
             cell_class = Risk,
         )
 
         self.risk = self.grid
         self.size_x = self.sizes[0]
         self.size_y = self.sizes[1]
+        self.orig_size_x = len(lines[0])
+        self.orig_size_y = len(lines)
 
-        for y in range(self.size_y):
-            for x in range(self.size_x):
-                self.risk[x,y].level = int(lines[y][x])
+        for vert_offset in range(n_extend):
+            for y in range(self.orig_size_y):
+                for hor_offset in range(n_extend):
+                    for x in range(self.orig_size_x):
+                        level = int(lines[y][x]) + hor_offset + vert_offset
+                        # wrap back to lower number
+                        level = (level % 10) + (level // 10)
+                        self.risk[hor_offset*self.orig_size_x+x,
+                            vert_offset*self.orig_size_y+y].level = level
 
         self.current_path = Path()
         self.total_risk = 0
@@ -199,6 +218,10 @@ def get_solution_part2(lines: list[str], *args, **kwargs) -> int:
     '''Main function for the part 2 solution'''
 
     Gv(**kwargs)
+
+    cavern_risks = CavernRisks(lines, n_extend=5)
+
+    return cavern_risks.find_least_risk()
 
     return 'part_2 ' + __name__
 
