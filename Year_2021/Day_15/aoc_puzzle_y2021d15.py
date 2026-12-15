@@ -25,6 +25,9 @@ Part 1: The recurring function find_path does the following:
 
 In the end the starting point risk needs to be extracted and that has solves
 the puzzle. That takes almost 3 minutes.
+As an optimization I tried to keep track of the cost to the end point and if
+that is known then it doesn't have to follow the same path again and again.
+However, it still takes 3 minutes, so that didn't really have any effect.
 """
 
 # Imports
@@ -58,7 +61,13 @@ class Risk():
     """Content of one point in the grid. It consists of the risk level
     and the cost_to_start (the current least cost from the start point)"""
     def __init__(self):
+        # Keep track of cost to starting point. This can get lower if more
+        # paths are discovered
         self.cost_to_start = MAX_COST
+
+        # Set the cost to the endpoint once it has been discovered. If this
+        # is set once, then the path does not need to be discovered again.
+        self.cost_to_end = -1
 
 
 class CavernRisks(Grid2D):
@@ -100,48 +109,70 @@ class CavernRisks(Grid2D):
     def find_path(self, current_point:tuple[int]):
         '''Recursive function to start off finding the next hop
         in the path'''
+        x, y = current_point
 
         # If current point is already in the path, immediately return
         if current_point in self.current_path:
-            return
+            return self.risk[x,y].cost_to_end
 
-        x, y = current_point
         # Increase current risk level
         self.current_risk += self.risk[x,y].level
 
-        # Check if current risk is already too big
-        if self.current_risk >= self.risk[x][y].cost_to_start:
+        # If the cost to the endpoint already is discovered, the same path
+        # does not have to be discovered again.
+        if self.risk[x,y].cost_to_end >= 0:
+            new_total_risk = self.current_risk + self.risk[x,y].cost_to_end
+            if self.min_risk > new_total_risk:
+                self.min_risk = new_total_risk
+
+            # Decrease risk level
             self.current_risk -= self.risk[x][y].level
-            return
+            return self.risk[x,y].cost_to_end
+
+        # Check if current risk is already too big
+        if (self.current_risk >= self.risk[x][y].cost_to_start or 
+            self.current_risk >= self.min_risk):
+
+            self.current_risk -= self.risk[x][y].level
+            return self.risk[x,y].cost_to_end
 
         # Change cost to this point
-        self.risk[x][y].cost_to_start = self.current_risk
+        self.risk[x,y].cost_to_start = self.current_risk
 
         # Check if current point is endpoint
         if current_point == self.end_point:
             self.min_risk = self.current_risk
             self.current_risk -= self.risk[x][y].level
             self.end_point_reached = True
-            return
+            self.risk[x,y].cost_to_end = 0
+            return 0
 
         # Add current point to path
         self.current_path.append(current_point)
 
+        # Keep track of costs to end
+        new_costs_to_end = [self.risk[x,y].cost_to_end]
+
         # Call myself for all neighbors
         if x > 0:
-            self.find_path((x-1,y))
+            new_costs_to_end.append(self.find_path((x-1,y)))
         if x < self.size_x - 1:
-            self.find_path((x+1,y))
+            new_costs_to_end.append(self.find_path((x+1,y)))
         if y > 0:
-            self.find_path((x,y-1))
+            new_costs_to_end.append(self.find_path((x,y-1)))
         if y < self.size_y - 1:
-            self.find_path((x,y+1))
+            new_costs_to_end.append(self.find_path((x,y+1)))
+
+        # Store current cost to endpoint
+        self.risk[x,y].cost_to_end = min(new_costs_to_end)
 
         # Remove current point from list
         self.current_path.pop()
 
         # Decrease risk level
         self.current_risk -= self.risk[x][y].level
+
+        return self.risk[x,y].cost_to_end
 
 
 class Path(list[tuple[int]]):
