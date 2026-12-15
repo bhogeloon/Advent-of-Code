@@ -14,7 +14,9 @@ range. Convert it into a string and if the first half is equal to the second
 half of the string, the Id is invalid. Store all the values in a list and
 in the end report the sum of the list.
 
-
+Part 2: The id string needs to be investigated in pieces, starting with
+length 1 up until half of the length. Then regard the first part and check
+if each following part is equal or not.
 """
 
 # Imports
@@ -49,7 +51,15 @@ class Id():
         self.value=value
 
 
-    def is_invalid(self) -> bool:
+    def is_invalid(self, part=1):
+        '''Select the part 1 or part 2 method'''
+        if part==1:
+            return self.is_invalid_p1()
+        else:
+            return self.is_invalid_p2()
+
+
+    def is_invalid_p1(self) -> bool:
         '''Returns True of the id is invalid'''
         id_str = str(self.value)
 
@@ -65,6 +75,35 @@ class Id():
         return first_half_str == second_half_str
 
 
+    def is_invalid_p2(self) -> bool:
+        '''Returns True of the id is invalid (according to the part 2 rules)'''
+        id_str = str(self.value)
+
+        # Calculate half length (if uneven get lowest result)
+        half_len = len(id_str) // 2
+
+        for n in range(1, half_len+1):
+            # Check if it can be evenly divided
+            if len(id_str) % n != 0:
+                continue
+
+            # Get first part of the string
+            first_part = id_str[:n]
+
+            invalid_found = True
+            # If any of the next part is not equal, continue
+            for m in range(n,len(id_str)-n+1,n):
+                Gv.log.debug(f"{id_str} {first_part} {id_str[m:m+n]}")
+                if first_part != id_str[m:m+n]:
+                    invalid_found = False
+                    break
+
+            if invalid_found:
+                return True
+
+        return False
+
+
 class IdRange():
     '''This represents a range of Ids. It only has a start Id value and an end 
     Id value.
@@ -76,15 +115,16 @@ class IdRange():
         self.end_id_val = int(end_str)
 
 
-    def collect_invalid_ids(self) -> list[Id]:
+    def collect_invalid_ids(self, part=1) -> list[Id]:
         '''Get all invalid ids in this list'''
         invalid_ids = []
 
         for id_value in range(self.start_id_val, self.end_id_val+1):
             id = Id(id_value)
 
-            if id.is_invalid():
+            if id.is_invalid(part=part):
                 invalid_ids.append(id.value)
+                Gv.log.debug(f"Invalid Id: {id.value}")
 
         return invalid_ids
 
@@ -98,12 +138,12 @@ class IdRanges(list):
             self.append(IdRange(range_str))
 
 
-    def collect_invalid_ids(self) -> list[Id]:
+    def collect_invalid_ids(self, part=1) -> list[Id]:
         '''Collect all invalid ids and return this list'''
         invalid_ids = []
 
         for id_range in self:
-            invalid_ids.extend(id_range.collect_invalid_ids())
+            invalid_ids.extend(id_range.collect_invalid_ids(part=part))
 
         return invalid_ids
 
@@ -129,6 +169,11 @@ def get_solution_part2(lines: list[str], *args, **kwargs) -> int:
     '''Main function for the part 2 solution'''
 
     Gv(**kwargs)
+
+    id_ranges = IdRanges(lines[0])
+    invalid_ids = id_ranges.collect_invalid_ids(part=2)
+
+    return sum(list(invalid_ids))
 
     return 'part_2 ' + __name__
 
