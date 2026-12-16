@@ -1,7 +1,5 @@
 # Advent of Code puzzle solutions
 
-## Author: Bert van Hogeloon
-
 This Project contains my solutions for the Advent of Code puzzles (see [adventofcode.com](https://adventofcode.com/))
 
 The aoc.py module in the main directory is the wrapper for executing all the different puzzle solutions.
@@ -19,6 +17,11 @@ I like to use classes, but in this case I don't bother to create a file for each
 solution is in one file.
 
 There is however a aoc_lib folder which contains some functions and classes which are used in multiple puzzles.
+
+In the scripts, I am making the assumption that the input data is correct. Incorrect input
+data can have random results.
+
+## Usage
 
 To run the code, run the aoc.py module as follows:
 
@@ -42,3 +45,6 @@ options:
   --test, -t            Use test.txt as input file
   ```
   
+## Author: Bert van Hogeloon
+Name: Bert van Hogeloon
+Email: bhogeloon.dev@ziggo.nl

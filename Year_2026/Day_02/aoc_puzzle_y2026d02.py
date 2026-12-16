@@ -17,6 +17,13 @@ one if we run out of program chars.
 The tricky part here is to skip over the first waypoint as then it would
 immediately find a match on the 'r' if the program starts with 'r'. The
 real input didn't start with that, but one of the examples did.
+
+Part 2: For this we have to bypass the normal popleft function. Instead
+it searches the program for the next character which is identical to the current
+waypoint char (as that one is by definition the fartest). If that one 
+doesn't work, then look for the previous waypoint until it finds a match.
+The assumption is made that it has to find a match as there should be no
+odd characters in the program.
 """
 
 # Imports
@@ -54,12 +61,12 @@ class Gv():
 class Program(deque):
     '''Represents a program. It is a deque of characters'''
 
-    def run(self, waypoints: Waypoints) -> int:
+    def run(self, waypoints: Waypoints, part=1) -> int:
         '''Run this program using the waypoints object.
         It returns the total steps being made'''
         # Initialise steps with one as we are ignoring the first r
         steps = 1
-        current_char = self.popleft()
+        current_char = self.get_next_char(waypoints.waypoints[0], part=part)
 
         # Iterate over all waypoints (this never ends)
         for waypoint in waypoints:
@@ -70,12 +77,32 @@ class Program(deque):
                     break
 
                 # Get next character in program:
-                current_char = self.popleft()
+                current_char = self.get_next_char(waypoint, part=part)
 
             # Increase counter
             steps += 1
 
         return steps
+
+
+    def get_next_char(self, cur_wp: Waypoint, part=1) -> str:
+        '''Get the next character in the program'''
+        # In part 1, just use a popleft
+        if part == 1:
+            return self.popleft()
+
+        # If part 2, find a char in the program that matches the cur_wp
+        # or else one before the cur_wp or else one before that one...
+        search_wp = cur_wp
+
+        while True:
+            # Check if there is a match
+            if search_wp.char in self:
+                self.remove(search_wp.char)
+                return search_wp.char
+
+            # Go to the previous char
+            search_wp = search_wp.prev
 
 
 class Waypoints():
@@ -142,6 +169,17 @@ def get_solution_part2(lines: list[str], *args, **kwargs) -> int:
     '''Main function for the part 2 solution'''
 
     Gv(**kwargs)
+
+    # See if PROG_LINE_NR exists
+    if PROG_LINE_NR >= len(lines):
+        prog_line_nr = 0
+    else:
+        prog_line_nr = PROG_LINE_NR
+
+    program = Program(lines[prog_line_nr])
+    waypoints = Waypoints(COLOR_SEQUENCE)
+
+    return program.run(waypoints, part=2)
 
     return 'part_2 ' + __name__
 
