@@ -37,9 +37,14 @@ class Game(dict):
 
     @property
     def age(self) -> int:
+        '''From the dict get the last turn that the number is seen'''
+        # Check if it has been seen at all
         if self.last_spoken in self.keys():
+            # If so, use the last_spoken attribute to find the turn in which
+            # this was last found to calculate the amount of turns ago
             age = self.last_turn - self[self.last_spoken]
         else:
+            # If not set it to 0
             age = 0
 
         # pprint(self)
